@@ -1,0 +1,466 @@
+{
+  "name": "Trigger",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "51f75fd9-bcd8-401d-8e3f-15be24941caa",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appt9mCI30MiIfRNH",
+          "mode": "list",
+          "cachedResultName": "Outbound System - Data.csv",
+          "cachedResultUrl": "https://airtable.com/appt9mCI30MiIfRNH"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblNWsVK2kOL3vXRo",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://airtable.com/appt9mCI30MiIfRNH/tblNWsVK2kOL3vXRo"
+        },
+        "filterByFormula": "({Status} = 'TBC')",
+        "returnAll": false,
+        "limit": 10,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        288,
+        0
+      ],
+      "id": "d9f36bb5-7dc8-446c-aa5a-262866ebe7e7",
+      "name": "Search records",
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "fDQZgUdbUdiHueaE",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "62eadfc1-f398-46c0-bdb0-b52c529f2245",
+              "name": "id",
+              "value": "={{$json[\"id\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "8cb74972-58d4-4de8-9cde-b0a604534cd1",
+              "name": "First Name",
+              "value": "={{ $json['First Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "875a3530-0e56-4c03-b50f-d7b4abcc3782",
+              "name": "Last Name",
+              "value": "={{ $json['Last Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d990a95a-5a5a-4968-8b0d-bfe3f8cfb492",
+              "name": "Number",
+              "value": "={{ $json.Number }}",
+              "type": "string"
+            },
+            {
+              "id": "51384752-36c3-4c88-81b3-34e0e4830dd4",
+              "name": "Full Name",
+              "value": "={{ $json['First Name'] + ' ' + $json['Last Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6bf174a4-2698-4f8a-9781-25d6526a5b3c",
+              "name": "E164",
+              "value": "={{ (() => {\n  const raw = String($json['Number'] || '').trim();\n  if (!raw) return '';\n  if (raw.startsWith('+')) return raw.replace(/\\s+/g, '');\n  const digits = raw.replace(/\\D/g,'');\n  if (digits.length === 10) return '+1' + digits;            // US 10-digit\n  if (digits.length === 11 && digits.startsWith('1')) return '+' + digits;\n  return '+' + digits;                                        // fallback\n})() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        0
+      ],
+      "id": "f175de16-0b15-430e-93a0-4b95e61874cd",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vapi.ai/call",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 05e1652d-370e-4a7a-aa0f-3057addb8936"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"assistantId\": \"1e84716b-e9cf-4f5e-abf3-7dc1dea2142f\",\n  \"phoneNumberId\": \"63551be0-e56d-48a2-bc49-334b8b3f1748\",\n  \"customer\": {\n    \"name\": \"{{ $('Edit Fields').item.json['Full Name'] }}\",\n    \"number\": \"{{ $('Edit Fields').item.json.E164 }}\"\n  },\n  \"metadata\": {\n    \"caseId\": \"{{ $json.caseId || '' }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "becc1ede-d45f-4acb-ab43-850abc95706d",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appt9mCI30MiIfRNH",
+          "mode": "list",
+          "cachedResultName": "Outbound System - Data.csv",
+          "cachedResultUrl": "https://airtable.com/appt9mCI30MiIfRNH"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblNWsVK2kOL3vXRo",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://airtable.com/appt9mCI30MiIfRNH/tblNWsVK2kOL3vXRo"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Edit Fields').item.json.id }}",
+            "Status": "In-Progress"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Date Time",
+              "displayName": "Date Time",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "First Name",
+              "displayName": "First Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last Name",
+              "displayName": "Last Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Number",
+              "displayName": "Number",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "In-Progress",
+                  "value": "In-Progress"
+                },
+                {
+                  "name": "Failed",
+                  "value": "Failed"
+                },
+                {
+                  "name": "Called",
+                  "value": "Called"
+                },
+                {
+                  "name": "voicemail",
+                  "value": "voicemail"
+                },
+                {
+                  "name": "TBC",
+                  "value": "TBC"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Attempt",
+              "displayName": "Attempt",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "#1",
+                  "value": "#1"
+                },
+                {
+                  "name": "#2",
+                  "value": "#2"
+                },
+                {
+                  "name": "#3",
+                  "value": "#3"
+                },
+                {
+                  "name": "Unreachable",
+                  "value": "Unreachable"
+                },
+                {
+                  "name": "Successful",
+                  "value": "Successful"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Assignee",
+              "displayName": "Assignee",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Final Call",
+              "displayName": "Final Call",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1328,
+        0
+      ],
+      "id": "77444165-8829-42dc-a173-cc9c6ea2f034",
+      "name": "Update record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "fDQZgUdbUdiHueaE",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://95b499c9fffc.ngrok-free.app/cases",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer supersecret"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.id + '-case' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"source\": \"n8n-trigger\",\n  \"callId\": \"{{$json.id}}\",\n  \"leadId\": \"{{$json.id}}\",\n  \"customer\": {\n    \"name\": \"{{$json['First Name']}} {{$json['Last Name']}}\",\n    \"number\": \"{{$json['E164'] || $json['Number']}}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        784,
+        0
+      ],
+      "id": "07b8f2bf-6fa6-4923-8262-d585a29f7065",
+      "name": "Trust Spine",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Trust Spine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Update record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trust Spine": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cca0ce3f-0eb1-4c7a-b0da-e9ed0ec3b02e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "36c8afcd34b5379f926f4941c205cf61bf4ab951af67370afc80f6a567110366"
+  },
+  "id": "yiqMeKgi8LlurnON",
+  "tags": []
+}

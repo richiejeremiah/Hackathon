@@ -1,0 +1,287 @@
+{
+  "name": "Stripe",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payment-captured",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "ec54de86-76b1-4a82-ae00-1743c155abd2",
+      "name": "Webhook (/webhook/payment-captured)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -1696,
+        160
+      ],
+      "webhookId": "22142371-b30e-42d6-b937-f85db34dc51f"
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "airtableKey",
+              "value": "AIRTABLE_API_KEY"
+            },
+            {
+              "name": "airtableBaseId",
+              "value": "AIRTABLE_BASE_ID"
+            },
+            {
+              "name": "airtableTable",
+              "value": "Leads"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3065d63f-2cda-4f9b-aeb9-b56614a8c78e",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        -1472,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const b = $json || {};\nreturn [{\n  type: b.type || null,\n  caseId: b.caseId || null,\n  checkoutSessionId: b.checkoutSessionId || null,\n  payment_intent: b.payment_intent || null\n}];"
+      },
+      "id": "421034c0-e8c6-490b-bfa3-e614b6e3e94c",
+      "name": "Extract",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.airtable.com/v0/' + $node[\"Config\"].json[\"airtableBaseId\"] + '/' + encodeURIComponent($node[\"Config\"].json[\"airtableTable\"]) }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "={{ \"({id}='\" + $json.caseId + \"')\" }}"
+            },
+            {
+              "name": "maxRecords",
+              "value": "1"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $node[\"Config\"].json[\"airtableKey\"] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9d285116-f181-405e-955b-5f713b021447",
+      "name": "Airtable: Find by Case ID",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1024,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const r = $json || {};\nconst rec = (r.records && r.records[0]) || null;\nreturn [{ recordId: rec ? rec.id : null }];"
+      },
+      "id": "9d8f4c73-0967-4246-a655-39d3737aa7a1",
+      "name": "Pick Record Id",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -816,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.recordId !== null }}"
+            }
+          ]
+        }
+      },
+      "id": "092cf566-d695-4cf6-9ac3-988ee8143757",
+      "name": "IF record found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -592,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.airtable.com/v0/' + $node[\"Config\"].json[\"airtableBaseId\"] + '/' + encodeURIComponent($node[\"Config\"].json[\"airtableTable\"]) + '/' + $node[\"Pick Record Id\"].json[\"recordId\"] }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $node[\"Config\"].json[\"airtableKey\"] }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"fields\": {\n    \"Status\": \"Paid\",\n    \"Payment Intent\": \"{{ $node['Extract'].json['payment_intent'] || '' }}\",\n    \"Checkout Session\": \"{{ $node['Extract'].json['checkoutSessionId'] || '' }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "d808be88-08b6-48f1-ab82-8c8b6df8cca0",
+      "name": "Airtable: Update",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -368,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "457133d7-51ea-4d87-85f6-2c2108e5e6f7",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "5bb23457-bbdf-40c8-b86e-a23298b5e45b",
+      "name": "Respond 404",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        224
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook (/webhook/payment-captured)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract": {
+      "main": [
+        [
+          {
+            "node": "Airtable: Find by Case ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: Find by Case ID": {
+      "main": [
+        [
+          {
+            "node": "Pick Record Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Record Id": {
+      "main": [
+        [
+          {
+            "node": "IF record found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF record found?": {
+      "main": [
+        [
+          {
+            "node": "Airtable: Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 404",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable: Update": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9f28a80b-126e-4303-b34f-fc99fe98a581",
+  "meta": {
+    "instanceId": "36c8afcd34b5379f926f4941c205cf61bf4ab951af67370afc80f6a567110366"
+  },
+  "id": "1gh5uASzpD5KAgGm",
+  "tags": []
+}
